@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+.venv/
+venv/
+ENV/
+
+# Project build outputs
+build/
+dist/
+*.spec
+*.exe
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local runtime data
+*.log
+*.db
+typing_memory.db
+config.json
+custom_key_mappings.json
+user_dictionary.txt
+
+# Packaging
+*.egg-info/
+.pytest_cache/
+.mypy_cache/

@@ -1,0 +1,211 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+.wrap{padding:1rem 0}
+.search-bar{display:flex;gap:8px;margin-bottom:1rem;align-items:center}
+.search-bar input{flex:1;font-size:14px}
+.search-bar select{font-size:13px;padding:6px 10px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary)}
+.tabs{display:flex;gap:4px;margin-bottom:1rem;flex-wrap:wrap}
+.tab{padding:6px 14px;font-size:13px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);cursor:pointer;background:var(--color-background-primary);color:var(--color-text-secondary)}
+.tab.active{background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:500;border-color:var(--color-border-primary)}
+.section-title{font-size:13px;font-weight:500;color:var(--color-text-secondary);margin:1rem 0 0.5rem;letter-spacing:0.04em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-bottom:1rem}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:pointer;transition:border-color 0.15s}
+.card:hover{border-color:var(--color-border-primary)}
+.tamil{font-size:22px;line-height:1.3;color:var(--color-text-primary)}
+.roman{font-size:12px;color:var(--color-text-secondary);font-family:var(--font-mono)}
+.label{font-size:11px;color:var(--color-text-tertiary)}
+.count-badge{font-size:12px;color:var(--color-text-secondary);margin-bottom:0.5rem}
+.highlight{border-color:#378ADD!important;background:var(--color-background-secondary)!important}
+.no-result{font-size:14px;color:var(--color-text-secondary);padding:1rem 0}
+</style>
+<div class="wrap">
+<h2 class="sr-only">Tamil transliteration key mapping — all 247 characters with romanization</h2>
+
+<div class="search-bar">
+  <input type="text" id="search" placeholder="Search Tamil or transliteration…" oninput="filterCards()">
+  <select id="scheme" onchange="renderAll()">
+    <option value="iso">ISO 15919</option>
+    <option value="itrans">ITRANS</option>
+    <option value="hr">Harvard-Kyoto</option>
+  </select>
+</div>
+
+<div class="tabs" id="tabs"></div>
+<div id="content"></div>
+</div>
+
+<script>
+const VOWELS=[
+  {t:"அ",iso:"a",itrans:"a",hr:"a",name:"a"},
+  {t:"ஆ",iso:"ā",itrans:"aa",hr:"A",name:"aa"},
+  {t:"இ",iso:"i",itrans:"i",hr:"i",name:"i"},
+  {t:"ஈ",iso:"ī",itrans:"ii",hr:"I",name:"ii"},
+  {t:"உ",iso:"u",itrans:"u",hr:"u",name:"u"},
+  {t:"ஊ",iso:"ū",itrans:"uu",hr:"U",name:"uu"},
+  {t:"எ",iso:"e",itrans:"e",hr:"e",name:"e"},
+  {t:"ஏ",iso:"ē",itrans:"ee",hr:"E",name:"ee"},
+  {t:"ஐ",iso:"ai",itrans:"ai",hr:"ai",name:"ai"},
+  {t:"ஒ",iso:"o",itrans:"o",hr:"o",name:"o"},
+  {t:"ஓ",iso:"ō",itrans:"oo",hr:"O",name:"oo"},
+  {t:"ஔ",iso:"au",itrans:"au",hr:"au",name:"au"},
+];
+
+const CONSONANTS=[
+  {t:"க",iso:"k",itrans:"k",hr:"k",name:"ka"},
+  {t:"ங",iso:"ṅ",itrans:"N^",hr:"G",name:"nga"},
+  {t:"ச",iso:"c",itrans:"ch",hr:"c",name:"cha"},
+  {t:"ஞ",iso:"ñ",itrans:"nj",hr:"J",name:"nya"},
+  {t:"ட",iso:"ṭ",itrans:"T",hr:"T",name:"ta (retroflex)"},
+  {t:"ண",iso:"ṇ",itrans:"N",hr:"N",name:"na (retroflex)"},
+  {t:"த",iso:"t",itrans:"th",hr:"t",name:"tha"},
+  {t:"ந",iso:"n",itrans:"n",hr:"n",name:"na"},
+  {t:"ப",iso:"p",itrans:"p",hr:"p",name:"pa"},
+  {t:"ம",iso:"m",itrans:"m",hr:"m",name:"ma"},
+  {t:"ய",iso:"y",itrans:"y",hr:"y",name:"ya"},
+  {t:"ர",iso:"r",itrans:"r",hr:"r",name:"ra"},
+  {t:"ல",iso:"l",itrans:"l",hr:"l",name:"la"},
+  {t:"வ",iso:"v",itrans:"v",hr:"v",name:"va"},
+  {t:"ழ",iso:"ḻ",itrans:"zh",hr:"Z",name:"zha"},
+  {t:"ள",iso:"ḷ",itrans:"L",hr:"L",name:"la (retroflex)"},
+  {t:"ற",iso:"ṟ",itrans:"R",hr:"r2",name:"rra"},
+  {t:"ன",iso:"ṉ",itrans:"n2",hr:"n2",name:"na (alveolar)"},
+];
+
+const GRANTHA=[
+  {t:"ஜ",iso:"j",itrans:"j",hr:"j",name:"ja"},
+  {t:"ஶ",iso:"ś",itrans:"sh",hr:"z",name:"sha"},
+  {t:"ஷ",iso:"ṣ",itrans:"Sh",hr:"S",name:"sha (retroflex)"},
+  {t:"ஸ",iso:"s",itrans:"s",hr:"s",name:"sa"},
+  {t:"ஹ",iso:"h",itrans:"h",hr:"h",name:"ha"},
+  {t:"க்ஷ",iso:"kṣ",itrans:"ksh",hr:"kS",name:"ksha"},
+];
+
+const AYUTHA={t:"ஃ",iso:"ḵ",itrans:"H",hr:"q",name:"aytham"};
+
+const V_SHORT=["a","ā","i","ī","u","ū","e","ē","ai","o","ō","au"];
+const V_MARKS_ISO=["","ā","i","ī","u","ū","e","ē","ai","o","ō","au"];
+const V_MARKS_ITRANS=["","aa","i","ii","u","uu","e","ee","ai","o","oo","au"];
+const V_MARKS_HR=["","A","i","I","u","U","e","E","ai","o","O","au"];
+
+function buildMaattirai(con){
+  const rows=[];
+  const virama={t:con.t+"்",iso:con.iso,itrans:con.itrans+"^",hr:con.hr,name:con.name+" (pure)"};
+  rows.push(virama);
+  for(let i=0;i<12;i++){
+    const marks=["க ா","கி","கீ","கு","கூ","கெ","கே","கை","கொ","கோ","கௌ"];
+    const suffixes_t=["ா","ி","ீ","ு","ூ","ெ","ே","ை","ொ","ோ","ௌ"];
+    let tf=i===0?con.t:con.t+suffixes_t[i-1];
+    const isoR=i===0?con.iso:con.iso+V_MARKS_ISO[i];
+    const itransR=i===0?con.itrans:con.itrans+V_MARKS_ITRANS[i];
+    const hrR=i===0?con.hr:con.hr+V_MARKS_HR[i];
+    rows.push({t:tf,iso:isoR,itrans:itransR,hr:hrR,name:con.name+"+"+V_SHORT[i]});
+  }
+  return rows;
+}
+
+let activeTab="vowels";
+let activeScheme="iso";
+let searchVal="";
+
+function getScheme(){return document.getElementById("scheme").value}
+function getRoman(item){
+  const s=getScheme();
+  return s==="iso"?item.iso:s==="itrans"?item.itrans:item.hr;
+}
+
+function makeCard(item,highlight){
+  const roman=getRoman(item);
+  return `<div class="card${highlight?' highlight':''}" title="${item.name}">
+    <span class="tamil">${item.t}</span>
+    <span class="roman">${roman}</span>
+    <span class="label">${item.name}</span>
+  </div>`;
+}
+
+function filterCards(){
+  searchVal=document.getElementById("search").value.trim().toLowerCase();
+  renderContent();
+}
+
+function renderAll(){renderContent()}
+
+function getTabs(){
+  return [
+    {id:"vowels",label:"Vowels (12)"},
+    {id:"consonants",label:"Consonants (18)"},
+    {id:"grantha",label:"Grantha (6)"},
+    {id:"ayutha",label:"Āytham (1)"},
+    {id:"compounds",label:"Compounds (216)"},
+  ];
+}
+
+function renderContent(){
+  const s=searchVal;
+  const scheme=getScheme();
+  let html="";
+
+  if(s){
+    let all=[];
+    VOWELS.forEach(v=>all.push({...v,cat:"vowel"}));
+    CONSONANTS.forEach(c=>all.push({...c,cat:"consonant"}));
+    GRANTHA.forEach(g=>all.push({...g,cat:"grantha"}));
+    all.push({...AYUTHA,cat:"ayutha"});
+    CONSONANTS.forEach(c=>{buildMaattirai(c).forEach(r=>all.push({...r,cat:"compound"}))});
+    GRANTHA.forEach(c=>{buildMaattirai(c).forEach(r=>all.push({...r,cat:"compound"}))});
+
+    const filtered=all.filter(item=>{
+      const r=scheme==="iso"?item.iso:scheme==="itrans"?item.itrans:item.hr;
+      return item.t.includes(s)||r.toLowerCase().includes(s)||item.name.toLowerCase().includes(s);
+    });
+    html+=`<p class="count-badge">${filtered.length} result${filtered.length!==1?"s":""}</p>`;
+    if(filtered.length===0){html+='<p class="no-result">No characters found. Try another search term.</p>';}
+    else{html+='<div class="grid">'+filtered.map(x=>makeCard(x,false)).join("")+"</div>";}
+    document.getElementById("content").innerHTML=html;
+    return;
+  }
+
+  if(activeTab==="vowels"){
+    html+=`<p class="count-badge">12 vowels (உயிரெழுத்து)</p>`;
+    html+='<div class="grid">'+VOWELS.map(v=>makeCard(v,false)).join("")+"</div>";
+  } else if(activeTab==="consonants"){
+    html+=`<p class="count-badge">18 consonants (மெய்யெழுத்து)</p>`;
+    html+='<div class="grid">'+CONSONANTS.map(v=>makeCard(v,false)).join("")+"</div>";
+  } else if(activeTab==="grantha"){
+    html+=`<p class="count-badge">6 grantha letters (கிரந்த எழுத்துகள்)</p>`;
+    html+='<div class="grid">'+GRANTHA.map(v=>makeCard(v,false)).join("")+"</div>";
+  } else if(activeTab==="ayutha"){
+    html+=`<p class="count-badge">1 special character</p>`;
+    html+='<div class="grid">'+makeCard(AYUTHA,false)+"</div>";
+    html+=`<p style="font-size:13px;color:var(--color-text-secondary);margin-top:0.5rem">ஃ (āytham) is a unique Tamil character used before க், ச், ட், த், ப், ற். It represents a voiceless fricative.</p>`;
+  } else if(activeTab==="compounds"){
+    const allCons=[...CONSONANTS,...GRANTHA];
+    allCons.forEach(c=>{
+      const rows=buildMaattirai(c);
+      html+=`<p class="section-title">${c.t} — ${c.name} family</p>`;
+      html+='<div class="grid">'+rows.map(r=>makeCard(r,false)).join("")+"</div>";
+    });
+  }
+
+  document.getElementById("content").innerHTML=html;
+}
+
+function renderTabs(){
+  const tabs=getTabs();
+  document.getElementById("tabs").innerHTML=tabs.map(tab=>
+    `<button class="tab${tab.id===activeTab?' active':''}" onclick="switchTab('${tab.id}')">${tab.label}</button>`
+  ).join("");
+}
+
+function switchTab(id){
+  activeTab=id;
+  document.getElementById("search").value="";
+  searchVal="";
+  renderTabs();
+  renderContent();
+}
+
+renderTabs();
+renderContent();
+</script>

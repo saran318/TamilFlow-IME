@@ -1,0 +1,8 @@
+PyQt6
+keyboard
+pynput
+pyautogui
+pywin32
+regex
+winshell
+spylls
